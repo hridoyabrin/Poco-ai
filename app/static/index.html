@@ -1,0 +1,264 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090909">
+<title>POCO AI APPS</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#090909;color:white;
+ font-family:Arial,sans-serif;padding-bottom:85px
+}
+header{
+ padding:20px;background:#111;
+ border-bottom:1px solid #292929;
+ display:flex;justify-content:space-between;align-items:center
+}
+.logo{font-size:23px;font-weight:bold}
+.logo span{color:#f3263e}
+.status{color:#22d68a;font-size:12px}
+main{padding:16px;max-width:650px;margin:auto}
+.card{
+ background:#151515;border:1px solid #292929;
+ border-radius:15px;padding:16px;margin-bottom:15px
+}
+h3{margin-top:0}
+label{display:block;color:#aaa;font-size:13px;margin:12px 0 7px}
+select,button{
+ width:100%;padding:13px;border-radius:9px;
+ border:1px solid #383838;background:#202020;
+ color:white;font-size:15px
+}
+button{
+ background:#ed263d;border:0;font-weight:bold;
+ cursor:pointer;margin-top:12px
+}
+.signal{
+ text-align:center;padding:25px;
+ background:#1c1013;border:1px solid #54202a;
+ border-radius:15px;margin-top:15px
+}
+.signal strong{font-size:36px;color:#ff334b}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metric{background:#202020;padding:14px;border-radius:10px}
+.metric small{color:#aaa}
+.metric p{font-size:20px;margin:8px 0 0}
+.nav{
+ position:fixed;bottom:0;left:0;width:100%;
+ background:#141414;border-top:1px solid #333;
+ display:flex;justify-content:space-around;padding:14px 3px
+}
+.nav a{color:#bbb;text-decoration:none;font-size:12px}
+.muted{color:#999;font-size:13px;line-height:1.5}
+.item{padding:12px 0;border-bottom:1px solid #333}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">POCO <span>AI</span> APPS</div>
+ <div class="status">● ONLINE</div>
+</header>
+
+<main>
+
+<section class="card">
+ <h3>Market Analysis</h3>
+
+ <label>Market Pair</label>
+ <select id="symbol">
+  <option>EUR/USD</option>
+  <option>GBP/USD</option>
+  <option>USD/JPY</option>
+  <option>USD/CHF</option>
+  <option>AUD/USD</option>
+  <option>USD/CAD</option>
+  <option>EUR/GBP</option>
+ </select>
+
+ <label>Timeframe</label>
+ <select id="interval">
+  <option value="1min">1 Minute</option>
+  <option value="5min">5 Minutes</option>
+  <option value="15min">15 Minutes</option>
+  <option value="30min">30 Minutes</option>
+  <option value="1h">1 Hour</option>
+ </select>
+
+ <button onclick="analyze()">ANALYZE MARKET</button>
+
+ <div class="signal">
+  <p>AI SIGNAL</p>
+  <strong id="signal">WAIT</strong>
+  <p id="price">Price: --</p>
+  <p id="signalTime" class="muted">Waiting for analysis...</p>
+ </div>
+</section>
+
+<section class="card">
+ <h3>Market Indicators</h3>
+ <div class="metrics">
+  <div class="metric">
+   <small>EMA 9</small>
+   <p id="ema9">--</p>
+  </div>
+  <div class="metric">
+   <small>EMA 21</small>
+   <p id="ema21">--</p>
+  </div>
+ </div>
+</section>
+
+<section class="card">
+ <h3>Future Trend</h3>
+ <p id="trend">No analysis yet.</p>
+ <button onclick="loadFuture()">CHECK TREND</button>
+ <p class="muted">Trend observation only. Not a guaranteed prediction.</p>
+</section>
+
+<section class="card">
+ <h3>AI Models</h3>
+ <div id="providers" class="muted">Checking providers...</div>
+ <p class="muted">Models require their own API keys and integration.</p>
+</section>
+
+<section class="card">
+ <h3>OTC Market</h3>
+ <p id="otc" class="muted">Checking OTC availability...</p>
+</section>
+
+<section class="card">
+ <h3>Signal Statistics</h3>
+ <div id="stats" class="metrics"></div>
+</section>
+
+<section class="card">
+ <h3>Signal History</h3>
+ <div id="history" class="muted">Loading history...</div>
+</section>
+
+<section class="card">
+ <h3>Settings</h3>
+ <p class="muted">POCO AI APPS · Version 1.0</p>
+ <p class="muted">Market signals are experimental and are not financial advice. No profit is guaranteed.</p>
+</section>
+
+</main>
+
+<nav class="nav">
+ <a href="#">Home</a>
+ <a href="#trend">Trend</a>
+ <a href="#providers">AI Models</a>
+ <a href="#history">History</a>
+ <a href="#otc">OTC</a>
+</nav>
+
+<script>
+async function api(url){
+ const response = await fetch(url);
+ const data = await response.json();
+ if(!response.ok) throw new Error(data.detail || "Request failed");
+ return data;
+}
+
+async function analyze(){
+ const symbol=document.getElementById("symbol").value;
+ const interval=document.getElementById("interval").value;
+ const signal=document.getElementById("signal");
+
+ signal.textContent="LOADING";
+
+ try{
+  const data=await api(
+   `/api/signal?symbol=${encodeURIComponent(symbol)}&interval=${interval}`
+  );
+
+  signal.textContent=data.signal;
+  document.getElementById("price").textContent="Price: "+data.price;
+  document.getElementById("ema9").textContent=data.ema9;
+  document.getElementById("ema21").textContent=data.ema21;
+  document.getElementById("signalTime").textContent=data.created_at;
+
+  loadHistory();
+  loadStats();
+ }catch(error){
+  signal.textContent="ERROR";
+  document.getElementById("signalTime").textContent=error.message;
+ }
+}
+
+async function loadFuture(){
+ const symbol=document.getElementById("symbol").value;
+ const interval=document.getElementById("interval").value;
+
+ try{
+  const data=await api(
+   `/api/future?symbol=${encodeURIComponent(symbol)}&interval=${interval}`
+  );
+  document.getElementById("trend").textContent=data.trend;
+ }catch(error){
+  document.getElementById("trend").textContent=error.message;
+ }
+}
+
+async function loadProviders(){
+ try{
+  const data=await api("/api/ai/providers");
+  document.getElementById("providers").innerHTML=
+   Object.entries(data).map(([name,active])=>
+    `<div class="item">${name.toUpperCase()}: ${active?"API KEY FOUND":"NOT CONNECTED"}</div>`
+   ).join("");
+ }catch(error){
+  document.getElementById("providers").textContent=error.message;
+ }
+}
+
+async function loadOTC(){
+ try{
+  const data=await api("/api/otc");
+  document.getElementById("otc").textContent=data.message;
+ }catch(error){
+  document.getElementById("otc").textContent=error.message;
+ }
+}
+
+async function loadStats(){
+ try{
+  const data=await api("/api/statistics");
+  document.getElementById("stats").innerHTML=
+   ["WIN","LOSS","MTG","PENDING"].map(key=>
+    `<div class="metric"><small>${key}</small><p>${data[key]||0}</p></div>`
+   ).join("");
+ }catch(error){
+  document.getElementById("stats").textContent=error.message;
+ }
+}
+
+async function loadHistory(){
+ try{
+  const data=await api("/api/history");
+  document.getElementById("history").innerHTML=
+   data.length?data.map(item=>
+    `<div class="item">
+     <b>${item.symbol}</b> · ${item.interval}<br>
+     Signal: ${item.signal} · Outcome: ${item.outcome}
+     </div>`
+   ).join(""):"No signals yet.";
+ }catch(error){
+  document.getElementById("history").textContent=error.message;
+ }
+}
+
+loadProviders();
+loadOTC();
+loadHistory();
+loadStats();
+</script>
+
+</body>
+</html>
